@@ -1,0 +1,216 @@
+{
+  "version": "V1.0",
+  "status": "正式生产｜已冻结",
+  "description": "国内快递对账可参数化规则配置 - 所有可配置的业务规则集中在此，修改规则优先改配置",
+
+  "express_types": {
+    "shentong": {
+      "name_cn": "申通",
+      "output_prefix": "申通快递",
+      "has_extra_fee": true,
+      "has_sheet_fee": true,
+      "prepaid_mode": "面单预充值 + 月度账单结算",
+      "weight_unit_input": "kg",
+      "bill_type": "monthly_statement",
+      "special_regions": ["河北廊坊按北京计价"]
+    },
+    "china_post": {
+      "name_cn": "邮政EMS",
+      "output_prefix": "邮政快递",
+      "has_extra_fee": false,
+      "has_sheet_fee": false,
+      "prepaid_mode": "预充值 + 扫描实时扣费",
+      "weight_unit_input": "g",
+      "bill_type": "realtime_deduction",
+      "special_regions": []
+    }
+  },
+
+  "platform_detection": {
+    "rules": [
+      {
+        "platform": "拼多多",
+        "keywords": ["拼多多", "PDD", "pdd"]
+      },
+      {
+        "platform": "淘宝",
+        "keywords": ["淘宝"]
+      },
+      {
+        "platform": "抖音（抖店）",
+        "keywords": ["抖音", "抖店"]
+      },
+      {
+        "platform": "小红书",
+        "keywords": ["小红书"]
+      },
+      {
+        "platform": "其他",
+        "keywords": ["批发", "线下"]
+      }
+    ],
+    "default": "待确认",
+    "rule": "按店铺名称关键词匹配，无法识别时标记待确认，不得猜测"
+  },
+
+  "reconciliation_status": {
+    "values": ["正常", "差异", "异常", "待复核"],
+    "colors": {
+      "正常": null,
+      "差异": "FFD699",
+      "异常": "FFC7CE",
+      "待复核": "FFEB9C"
+    },
+    "definitions": {
+      "正常": "实际运费 ≤ 公司预估（含加收），无异常",
+      "差异": "实际 > 预估，但快递收费符合报价（公司预估偏低或重量差异）",
+      "异常": "快递多收（实际 > 理论应付）",
+      "待复核": "快递有单公司无，需进一步核查"
+    }
+  },
+
+  "file_naming": {
+    "reconciliation_template": "{year}年{month}月{express}对账单.xlsx",
+    "diff_sheet_template": "{year}年{month}月{express}差异单.xlsx",
+    "month_format": "MM",
+    "year_format": "YYYY",
+    "examples": [
+      "2026年07月申通快递对账单.xlsx",
+      "2026年07月申通快递差异单.xlsx",
+      "2026年07月邮政快递对账单.xlsx",
+      "2026年07月邮政快递差异单.xlsx"
+    ]
+  },
+
+  "fee_difference_rules": {
+    "positive_only": true,
+    "formula": "费用差异 = max(0, 实际发货运费 - 调整后公司预估)",
+    "no_offset_between_orders": true,
+    "description": "每票独立核算，只看多收，少收记0，禁止跨订单正负冲抵",
+    "tolerance": 0.01,
+    "tolerance_description": "金额比较的容差，小于0.01元视为一致"
+  },
+
+  "unscanned_rules": {
+    "scan_status": "未扫描",
+    "charge_status": "未扣费",
+    "reconciliation_status": "正常",
+    "fee_diff": 0,
+    "abnormal_amount": 0,
+    "actual_fee": 0,
+    "description": "公司已生成物流单号，但快递未扫描，未产生扣费。无需处理。"
+  },
+
+  "special_region_mappings": {
+    "shentong": {
+      "河北-北京计价": {
+        "condition": "省份='河北' and over_charge > 0.01",
+        "fallback_province": "北京",
+        "description": "河北廊坊地区申通按北京计价。若河北订单出现多收，用北京报价重算验证，匹配则视为正常。"
+      }
+    },
+    "china_post": {}
+  },
+
+  "fixed_parameters": {
+    "shentong": {
+      "sheet_fee_per_unit": 1.8,
+      "sheet_fee_unit": "元/单",
+      "description": "申通面单费单价1.8元，按实际扫描有效单量计算"
+    },
+    "china_post": {}
+  },
+
+  "excel_output": {
+    "font": {
+      "name": "微软雅黑",
+      "size": 10,
+      "header_bold": true,
+      "title_size": 14
+    },
+    "alignment": {
+      "horizontal": "center",
+      "vertical": "center",
+      "wrap_text": true
+    },
+    "row_height": 24,
+    "tracking_no_format": "@",
+    "header_fill": "FFF2CC",
+    "template_file": "电商快递对账单专业模板.xlsx",
+    "do_not_modify_original_template": true,
+    "sheets": {
+      "detail": "明细对账表",
+      "summary": "异常汇总表",
+      "monthly": "月度统计表",
+      "reference": "参考数据"
+    }
+  },
+
+  "diff_sheet_output": {
+    "perspective": "快递视角",
+    "exclude_internal_data": true,
+    "exclude_fields_note": "不含公司预估重量、公司预估运费等内部数据",
+    "status_filter": ["差异", "异常"],
+    "fields": [
+      "序号", "运单号", "收货地区", "结算重量(kg)", "计费重量(kg)",
+      "发货费/实收邮资", "加收", "实际收费", "理论应付",
+      "差异金额", "差异原因", "对账说明"
+    ],
+    "diff_amount_rule": {
+      "异常": "异常差额",
+      "差异": "费用差异"
+    }
+  },
+
+  "province_normalization": {
+    "suffixes_to_remove": ["省", "市", "自治区", "壮族", "维吾尔", "回族"],
+    "note": "用于统一省份名称，方便价格表匹配"
+  },
+
+  "weight_diff_threshold": {
+    "value": 0.5,
+    "unit": "kg",
+    "rule": "重量差异 > 0.5kg 时，差异类型标记为'重量差异'；否则标记为'公司预估运费偏低'",
+    "applies_to": "差异状态下的分类判断"
+  },
+
+  "anomaly_protection": {
+    "match_rate_warning_threshold": 0.9,
+    "description": "匹配率低于90%时触发异常保护，暂停并汇报",
+    "items_to_report": [
+      "文件字段发生变化",
+      "快递账单结构发生变化",
+      "公司订单结构发生变化",
+      "出现新的费用字段",
+      "新快递公司",
+      "大量无法匹配",
+      "差异数量突然异常放大",
+      "月度金额明显不符合历史规律",
+      "生产程序报错",
+      "某项公式无法确认"
+    ]
+  },
+
+  "month_identification": {
+    "sources": ["文件名", "数据日期范围", "账单表头"],
+    "rule": "收到新文件先识别月份，与目标账期核对，不一致则主动提醒，禁止静默混入"
+  },
+
+  "summary_verification": {
+    "shentong": {
+      "formula": "最终应收 = 发货费 + 面单款 + 更址费 + 调整费",
+      "checks": [
+        "明细发货费合计 vs 汇总发货费",
+        "理论面单费 vs 账单面单费",
+        "理论最终应收 vs 账单最终应收"
+      ]
+    },
+    "china_post": {
+      "formula": "明细总邮资合计 = 汇总行总邮资",
+      "checks": [
+        "明细合计 vs 汇总行"
+      ]
+    },
+    "tolerance": 0.01
+  }
+}

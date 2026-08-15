@@ -1,0 +1,397 @@
+{
+  "version": "V1.0",
+  "status": "正式生产｜已冻结",
+  "description": "国内快递对账字段映射配置 - 公司订单底账、申通账单、邮政EMS账单与标准字段的对应关系",
+
+  "company_order": {
+    "source": "公司ERP订单管理导出",
+    "sheet": "Sheet1",
+    "fields": [
+      {
+        "original_name": "店铺名称",
+        "standard_name": "shop_name",
+        "purpose": "店铺识别 + 平台识别的主要依据",
+        "type": "string",
+        "required": true
+      },
+      {
+        "original_name": "订单编号",
+        "standard_name": "order_no",
+        "purpose": "公司订单唯一标识，用于关联和追溯",
+        "type": "string",
+        "required": true
+      },
+      {
+        "original_name": "物流单号",
+        "standard_name": "tracking_no",
+        "purpose": "与快递账单匹配的主键，需转文本格式避免科学计数法",
+        "type": "string",
+        "required": true,
+        "transform": "numeric_to_text"
+      },
+      {
+        "original_name": "物流公司",
+        "standard_name": "logistics_company",
+        "purpose": "区分申通/邮政订单，按关键词筛选",
+        "type": "string",
+        "required": true,
+        "filter_keywords": {
+          "shentong": ["申通"],
+          "china_post": ["邮政"]
+        }
+      },
+      {
+        "original_name": "下单时间",
+        "standard_name": "order_time",
+        "purpose": "发货时间、账期归属参考，输出到对账单发货时间列",
+        "type": "datetime",
+        "required": true
+      },
+      {
+        "original_name": "邮资预估成本",
+        "standard_name": "company_estimated_fee",
+        "purpose": "公司预估运费基准，核心对账基准（不是'邮资'列）",
+        "type": "float",
+        "required": true,
+        "note": "AY列，不是'邮资'列"
+      },
+      {
+        "original_name": "预估重量",
+        "standard_name": "company_estimated_weight",
+        "purpose": "公司预估重量(kg)，与快递结算重量比较",
+        "type": "float",
+        "required": true,
+        "unit": "kg"
+      },
+      {
+        "original_name": "省市县",
+        "standard_name": "province_city_district",
+        "purpose": "提取收货省份，未扫描订单的收货地区来源",
+        "type": "string",
+        "required": false
+      }
+    ]
+  },
+
+  "shentong": {
+    "source": "申通月结账单",
+    "detail_sheet": "川美画材",
+    "summary_sheet": "汇总",
+    "change_addr_sheet": "更址",
+    "header_row": 3,
+    "detail_fields": [
+      {
+        "original_name": "日期",
+        "standard_name": "bill_date",
+        "purpose": "账单日期",
+        "type": "date",
+        "required": false
+      },
+      {
+        "original_name": "运单号",
+        "standard_name": "tracking_no",
+        "purpose": "运单匹配主键，与公司底账物流单号匹配",
+        "type": "string",
+        "required": true,
+        "match_key": true
+      },
+      {
+        "original_name": "结算重量",
+        "standard_name": "settle_weight",
+        "purpose": "快递结算重量，用于理论运费计算和重量差异比较",
+        "type": "float",
+        "required": true,
+        "unit": "kg"
+      },
+      {
+        "original_name": "省份",
+        "standard_name": "province",
+        "purpose": "收货省份，用于理论运费计算的地区依据",
+        "type": "string",
+        "required": true,
+        "normalization": "strip_province_suffix"
+      },
+      {
+        "original_name": "目的地",
+        "standard_name": "destination",
+        "purpose": "目的地城市，记录用",
+        "type": "string",
+        "required": false
+      },
+      {
+        "original_name": "订单客户",
+        "standard_name": "customer",
+        "purpose": "客户名称，记录用",
+        "type": "string",
+        "required": false
+      },
+      {
+        "original_name": "收件人",
+        "standard_name": "receiver",
+        "purpose": "收件人，记录用",
+        "type": "string",
+        "required": false
+      },
+      {
+        "original_name": "计价区域",
+        "standard_name": "pricing_zone",
+        "purpose": "计价区域，记录用",
+        "type": "string",
+        "required": false
+      },
+      {
+        "original_name": "计费重量",
+        "standard_name": "calc_weight",
+        "purpose": "快递计费重量，记录用",
+        "type": "float",
+        "required": true,
+        "unit": "kg"
+      },
+      {
+        "original_name": "发货费",
+        "standard_name": "ship_fee",
+        "purpose": "快递实际收取的运费（已包含加收），即实际发货运费",
+        "type": "float",
+        "required": true,
+        "note": "发货费已包含加收，是实际运费基准"
+      },
+      {
+        "original_name": "是否计泡",
+        "standard_name": "is_volume_based",
+        "purpose": "是否计泡，记录用",
+        "type": "string",
+        "required": false
+      },
+      {
+        "original_name": "加收",
+        "standard_name": "extra_fee",
+        "purpose": "加收费用，快递正常收费政策的一部分，不算差异",
+        "type": "float",
+        "required": false,
+        "default": 0,
+        "note": "加收不计入费用差异，公司侧预估需加加收后再比较"
+      }
+    ],
+    "summary_fields": [
+      {
+        "original_name": "总票数",
+        "standard_name": "total_votes",
+        "purpose": "账单总票数",
+        "type": "integer",
+        "row_index": 1,
+        "col_index": 1
+      },
+      {
+        "original_name": "发货费用合计",
+        "standard_name": "ship_fee_total",
+        "purpose": "汇总发货费",
+        "type": "float",
+        "row_index": 1,
+        "col_index": 2
+      },
+      {
+        "original_name": "面单款",
+        "standard_name": "sheet_fee",
+        "purpose": "预充值面单费（负数表示扣减）",
+        "type": "float",
+        "row_index": 1,
+        "col_index": 3
+      },
+      {
+        "original_name": "更址费",
+        "standard_name": "change_addr_fee",
+        "purpose": "更址费合计",
+        "type": "float",
+        "row_index": 1,
+        "col_index": 4
+      },
+      {
+        "original_name": "调整",
+        "standard_name": "adjust_fee",
+        "purpose": "调整费，可正可负",
+        "type": "float",
+        "row_index": 1,
+        "col_index": 5
+      },
+      {
+        "original_name": "应收费用",
+        "standard_name": "final_receivable",
+        "purpose": "账单最终应收",
+        "type": "float",
+        "row_index": 1,
+        "col_index": 6
+      }
+    ],
+    "derived_fields": {
+      "actual_ship_fee": {
+        "formula": "ship_fee",
+        "description": "实际发货运费 = 发货费（发货费已包含加收）"
+      },
+      "theory_base_fee": {
+        "formula": "calc_st_theory(province_normalized, settle_weight)",
+        "description": "理论基础运费（不含加收）"
+      },
+      "theory_total_fee": {
+        "formula": "theory_base_fee + extra_fee",
+        "description": "理论应付运费 = 理论基础运费 + 加收"
+      },
+      "price_verify": {
+        "formula": "abs(theory_base_fee + extra_fee - ship_fee) < 0.01",
+        "description": "报价验证"
+      }
+    }
+  },
+
+  "china_post": {
+    "source": "邮政EMS快包账单",
+    "sheet_index": 0,
+    "has_summary_row": true,
+    "fields": [
+      {
+        "original_name": "序号",
+        "standard_name": "seq_no",
+        "purpose": "序号",
+        "type": "integer",
+        "required": false
+      },
+      {
+        "original_name": "产品",
+        "standard_name": "product",
+        "purpose": "产品类型，同时用于识别汇总行（最后一行产品='总资费：'等）",
+        "type": "string",
+        "required": true,
+        "summary_indicator": true
+      },
+      {
+        "original_name": "邮件号",
+        "standard_name": "tracking_no",
+        "purpose": "邮件号，与公司底账物流单号匹配的主键",
+        "type": "string",
+        "required": true,
+        "match_key": true,
+        "transform": "numeric_to_text"
+      },
+      {
+        "original_name": "寄件人",
+        "standard_name": "sender",
+        "purpose": "寄件人，记录用",
+        "type": "string",
+        "required": false
+      },
+      {
+        "original_name": "寄达省名称",
+        "standard_name": "province",
+        "purpose": "寄达省份，用于理论运费计算的地区依据",
+        "type": "string",
+        "required": true,
+        "normalization": "strip_province_suffix"
+      },
+      {
+        "original_name": "大宗客户代码",
+        "standard_name": "customer_code",
+        "purpose": "客户代码，记录用",
+        "type": "string",
+        "required": false
+      },
+      {
+        "original_name": "大宗客户名称",
+        "standard_name": "customer_name",
+        "purpose": "客户名称，记录用",
+        "type": "string",
+        "required": false
+      },
+      {
+        "original_name": "揽收员",
+        "standard_name": "collector",
+        "purpose": "揽收员，记录用",
+        "type": "string",
+        "required": false
+      },
+      {
+        "original_name": "收寄时间",
+        "standard_name": "collect_time",
+        "purpose": "收寄时间，记录用",
+        "type": "datetime",
+        "required": false
+      },
+      {
+        "original_name": "收件人",
+        "standard_name": "receiver",
+        "purpose": "收件人，记录用",
+        "type": "string",
+        "required": false
+      },
+      {
+        "original_name": "收件人地址",
+        "standard_name": "receiver_address",
+        "purpose": "收件人地址，记录用",
+        "type": "string",
+        "required": false
+      },
+      {
+        "original_name": "计费重量(克)",
+        "standard_name": "calc_weight_g",
+        "purpose": "计费重量，单位克。同时作为结算重量使用（7月账单无单独重量列）",
+        "type": "float",
+        "required": true,
+        "unit": "g",
+        "note": "7月账单只有计费重量，结算重量=计费重量"
+      },
+      {
+        "original_name": "总邮资",
+        "standard_name": "total_postage",
+        "purpose": "总邮资，即实收邮资 = 实际发货运费",
+        "type": "float",
+        "required": true,
+        "note": "邮政实收费用，即实际发货运费"
+      }
+    ],
+    "optional_fields": [
+      {
+        "original_name": "重量(克)",
+        "standard_name": "actual_weight_g",
+        "purpose": "实际重量（6月账单有，7月账单无）",
+        "type": "float",
+        "unit": "g"
+      },
+      {
+        "original_name": "实收邮资",
+        "standard_name": "actual_postage",
+        "purpose": "实收邮资（6月账单有，7月账单用总邮资代替）",
+        "type": "float"
+      }
+    ],
+    "summary_row": {
+      "detect_by": "product field equals '总资费：' or last row of sheet",
+      "total_postage_field": "总邮资",
+      "verification": "detail_sum_equals_summary"
+    },
+    "derived_fields": {
+      "actual_ship_fee": {
+        "formula": "total_postage",
+        "description": "实际发货运费 = 总邮资"
+      },
+      "settle_weight_kg": {
+        "formula": "calc_weight_g / 1000",
+        "description": "结算重量(kg) = 计费重量(克) ÷ 1000"
+      },
+      "calc_weight_kg": {
+        "formula": "calc_weight_g / 1000",
+        "description": "计费重量(kg) = 计费重量(克) ÷ 1000"
+      },
+      "theory_total_fee": {
+        "formula": "calc_yz_theory(province_normalized, calc_weight_g)",
+        "description": "理论应付运费"
+      },
+      "price_verify": {
+        "formula": "abs(theory_total_fee - total_postage) < 0.01",
+        "description": "报价验证"
+      }
+    }
+  },
+
+  "common_transforms": {
+    "numeric_to_text": "如果值为纯数字，先转int再转str，去除小数和科学计数法",
+    "strip_province_suffix": "去除省份名称中的'省'、'市'、'自治区'、'壮族'、'维吾尔'、'回族'等后缀"
+  }
+}
